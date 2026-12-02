@@ -24,16 +24,13 @@ const fetchBookText = async (bookIdx: number, lang: 'ko' | 'en'): Promise<Record
   if (textCache[lang][bookIdx]) {
     return textCache[lang][bookIdx];
   }
-  try {
-    const response = await fetch(`./data/bible-text/${lang}/${bookIdx}.json`);
-    if (!response.ok) throw new Error(`Failed to fetch ${lang} text for book ${bookIdx}`);
-    const data = await response.json();
-    textCache[lang][bookIdx] = data;
-    return data;
-  } catch (error) {
-    console.error(error);
-    return {};
-  }
+  // 실패는 호출부로 넘겨 '텍스트 로드 실패'를 보여 준다. 여기서 빈 객체로 삼키면
+  // 네트워크 오류가 '구절 정보를 찾을 수 없습니다'로 잘못 표시된다. 실패한 책은 캐시하지 않아 다음에 다시 시도한다.
+  const response = await fetch(`./data/bible-text/${lang}/${bookIdx}.json`);
+  if (!response.ok) throw new Error(`Failed to fetch ${lang} text for book ${bookIdx}`);
+  const data = await response.json();
+  textCache[lang][bookIdx] = data;
+  return data;
 };
 
 export const ReferenceCard: React.FC<ReferenceCardProps> = ({ 
@@ -111,7 +108,8 @@ export const ReferenceCard: React.FC<ReferenceCardProps> = ({
           });
           setIsLoading(false);
         }
-      } catch {
+      } catch (error) {
+        console.error('구절 본문을 불러오지 못했습니다:', error);
         if (isSubscribed) {
           setTexts({
             sourceKo: "텍스트 로드 실패",

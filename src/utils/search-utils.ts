@@ -1,6 +1,7 @@
 // 성경 66권 초성 추출 및 지능형 구절 파싱 유틸리티
 
 import books from '../data/books.json';
+import verseIndex from '../data/verse-index.json';
 
 // 한글 초성 매칭 리스트
 const CHOSEONG_LIST = [
@@ -123,12 +124,25 @@ export function parseQuickVerse(query: string): ParsedVerse | null {
 
   const bookIndex = findBookIndex(bookPart);
   if (bookIndex === -1) return null;
+  if (!isExistingReference(bookIndex, chPart, vsPart)) return null;
 
   return {
     bookIndex,
     chapter: chPart,
     verse: vsPart
   };
+}
+
+/**
+ * 장·절이 실제로 있는 범위인지 확인합니다. (예: 창세기는 50장까지, 창 1장은 31절까지)
+ * 범위를 벗어난 구절을 검색하면 존재하지 않는 구절로 집중 모드가 켜지므로 걸러냅니다.
+ */
+function isExistingReference(bookIndex: number, chapter?: number, verse?: number): boolean {
+  if (chapter === undefined) return true;
+  const chapterVerseCounts = verseIndex.books[bookIndex]?.chapterVerseCounts;
+  if (!chapterVerseCounts || chapter < 1 || chapter > chapterVerseCounts.length) return false;
+  if (verse === undefined) return true;
+  return verse >= 1 && verse <= chapterVerseCounts[chapter - 1];
 }
 
 /**
