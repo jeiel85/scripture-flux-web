@@ -223,20 +223,21 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
     if (!canvas) return;
 
     const handleWheel = (e: WheelEvent) => {
-      e.preventDefault();
+      // 가로 스크롤(트랙패드 좌우 스와이프)은 줌으로 해석하지 않는다.
+      if (e.deltaY === 0) return;
+
       const zoomFactor = 1.15;
-      let nextZoom = zoomLevel;
+      const nextZoom = e.deltaY < 0
+        ? Math.min(80.0, zoomLevel * zoomFactor)
+        : Math.max(1.0, zoomLevel / zoomFactor);
 
-      if (e.deltaY < 0) {
-        nextZoom = Math.min(80.0, zoomLevel * zoomFactor);
-      } else {
-        nextZoom = Math.max(1.0, zoomLevel / zoomFactor);
-      }
+      // 이미 최소/최대 배율이라 줌이 바뀌지 않으면 페이지 스크롤을 막지 않는다.
+      // (막으면 1배율에서 캔버스 위에 커서가 있을 때 아래로 스크롤할 수 없다.)
+      if (nextZoom === zoomLevel) return;
 
-      if (nextZoom !== zoomLevel) {
-        setZoomLevel(nextZoom);
-        setOffsetX((prev) => clampOffsetX(prev, nextZoom));
-      }
+      e.preventDefault();
+      setZoomLevel(nextZoom);
+      setOffsetX((prev) => clampOffsetX(prev, nextZoom));
     };
 
     canvas.addEventListener('wheel', handleWheel, { passive: false });
@@ -395,7 +396,7 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
     const foundLink = allLinks.find(link => 
       (link.source.bookIndex === source.bookIndex && link.source.chapter === source.chapter && link.source.verse === source.verse &&
        link.target.bookIndex === target.bookIndex && link.target.chapter === target.chapter && link.target.verse === target.verse) ||
-      (link.source.bookIndex === target.bookIndex && link.source.chapter === target.chapter && link.target.verse === target.verse &&
+      (link.source.bookIndex === target.bookIndex && link.source.chapter === target.chapter && link.source.verse === target.verse &&
        link.target.bookIndex === source.bookIndex && link.target.chapter === source.chapter && link.target.verse === source.verse)
     );
 
@@ -873,19 +874,19 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
   };
 
   // 7. 모바일 터치 이벤트 감지 구현 (드래그 스와이프 팬 및 핀치 줌)
+  // React의 touch 리스너는 passive라 preventDefault가 듣지 않는다(콘솔 오류만 남는다).
+  // 브라우저 기본 핀치 확대·가로 스크롤은 캔버스의 `touch-action: pan-y`로 막고, 세로 페이지 스크롤만 허용한다.
   const handleTouchStart = (e: React.TouchEvent<HTMLCanvasElement>) => {
     const canvas = canvasRef.current;
     if (!canvas) return;
 
     if (e.touches.length === 2) {
-      e.preventDefault();
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
       );
       lastTouchDistanceRef.current = dist;
     } else if (e.touches.length === 1 && zoomLevel > 1.0) {
-      if (e.cancelable) e.preventDefault();
       setIsDragging(true);
       dragStartRef.current = { x: e.touches[0].clientX, y: e.touches[0].clientY };
       lastOffsetXRef.current = offsetX;
@@ -897,7 +898,6 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
     if (!canvas) return;
 
     if (e.touches.length === 2 && lastTouchDistanceRef.current !== null) {
-      e.preventDefault();
       const dist = Math.hypot(
         e.touches[0].clientX - e.touches[1].clientX,
         e.touches[0].clientY - e.touches[1].clientY
@@ -911,7 +911,6 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
         setOffsetX((prev) => clampOffsetX(prev, nextZoom));
       }
     } else if (e.touches.length === 1 && isDragging && dragStartRef.current) {
-      if (e.cancelable) e.preventDefault();
       const dx = e.touches[0].clientX - dragStartRef.current.x;
       const newOffset = lastOffsetXRef.current + dx;
       setOffsetX(clampOffsetX(newOffset, zoomLevel));
@@ -1009,6 +1008,8 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
     <div
       ref={containerRef}
       tabIndex={0}
+      role="group"
+      aria-label="성경 교차 참조 네트워크. 방향키로 교차 참조를 순회합니다."
       onFocus={() => setIsFocused(true)}
       onBlur={() => setIsFocused(false)}
       onKeyDown={handleKeyDown}
@@ -1028,19 +1029,20 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
         style={{ 
           width: '100%', 
           height: '100%',
+          touchAction: 'pan-y',
           cursor: isDragging ? 'grabbing' : zoomLevel > 1.0 ? 'grab' : tempHoveredLink ? 'pointer' : 'default'
         }}
         className="block w-full h-full"
       />
 
       {/* 키보드 탐색 팁 오버레이 (Premium UI 힌트) */}
-      <div className={`absolute bottom-3 left-4 text-[10px] sm:text-xs px-2.5 py-1 rounded-md transition-all duration-300 font-medium select-none pointer-events-none ${
+      <div className={`absolute bottom-3 left-4 hidden sm:block text-[10px] sm:text-xs px-2.5 py-1 rounded-md transition-all duration-300 font-medium select-none pointer-events-none ${
         isFocused 
           ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30' 
           : 'bg-slate-900/40 text-slate-400 border border-slate-800/40'
       }`}>
         {isFocused 
-          ? '방향키(← →) 또는 Tab으로 교차 참조를 순회할 수 있습니다.' 
+          ? '방향키(← → ↑ ↓)로 교차 참조를 순회하고, Esc로 선택을 해제할 수 있습니다.' 
           : 'Canvas를 클릭하거나 Tab 키를 누르면 키보드로 탐색할 수 있습니다.'
         }
       </div>
@@ -1062,7 +1064,7 @@ export const NetworkCanvas: React.FC<NetworkCanvasProps> = ({
       )}
 
       {/* 프리미엄 플로팅 줌 컨트롤러 패널 */}
-      <div className="absolute bottom-3 right-4 flex items-center gap-1.5 bg-[#070b16]/75 border border-slate-850/80 rounded-xl p-1 px-2 shadow-2xl backdrop-blur-md transition-all select-none">
+      <div className="absolute bottom-3 right-4 flex items-center gap-1.5 bg-[#070b16]/75 border border-slate-800/80 rounded-xl p-1 px-2 shadow-2xl backdrop-blur-md transition-all select-none">
         <button
           onClick={() => {
             const nextZoom = Math.min(80.0, zoomLevel * 1.25);

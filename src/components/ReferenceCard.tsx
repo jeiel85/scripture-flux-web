@@ -24,16 +24,13 @@ const fetchBookText = async (bookIdx: number, lang: 'ko' | 'en'): Promise<Record
   if (textCache[lang][bookIdx]) {
     return textCache[lang][bookIdx];
   }
-  try {
-    const response = await fetch(`./data/bible-text/${lang}/${bookIdx}.json`);
-    if (!response.ok) throw new Error(`Failed to fetch ${lang} text for book ${bookIdx}`);
-    const data = await response.json();
-    textCache[lang][bookIdx] = data;
-    return data;
-  } catch (error) {
-    console.error(error);
-    return {};
-  }
+  // 실패는 호출부로 넘겨 '텍스트 로드 실패'를 보여 준다. 여기서 빈 객체로 삼키면
+  // 네트워크 오류가 '구절 정보를 찾을 수 없습니다'로 잘못 표시된다. 실패한 책은 캐시하지 않아 다음에 다시 시도한다.
+  const response = await fetch(`./data/bible-text/${lang}/${bookIdx}.json`);
+  if (!response.ok) throw new Error(`Failed to fetch ${lang} text for book ${bookIdx}`);
+  const data = await response.json();
+  textCache[lang][bookIdx] = data;
+  return data;
 };
 
 export const ReferenceCard: React.FC<ReferenceCardProps> = ({ 
@@ -94,33 +91,30 @@ export const ReferenceCard: React.FC<ReferenceCardProps> = ({
       const srcKey = `${srcIdx}.${srcCh}.${srcVs}`;
       const tgtKey = `${tgtIdx}.${tgtCh}.${tgtVs}`;
 
-      try {
-        const [srcKoData, srcEnData, tgtKoData, tgtEnData] = await Promise.all([
-          fetchBookText(srcIdx, 'ko'),
-          fetchBookText(srcIdx, 'en'),
-          fetchBookText(tgtIdx, 'ko'),
-          fetchBookText(tgtIdx, 'en'),
-        ]);
+      // 네 본문을 따로 처리해, 일부 청크만 실패해도(예: 오프라인에서 일부만 캐시됨) 받은 본문은 보여 준다.
+      const results = await Promise.allSettled([
+        fetchBookText(srcIdx, 'ko'),
+        fetchBookText(srcIdx, 'en'),
+        fetchBookText(tgtIdx, 'ko'),
+        fetchBookText(tgtIdx, 'en'),
+      ]);
+      const pick = (index: number, key: string, lang: 'ko' | 'en') => {
+        const result = results[index];
+        if (result.status === 'rejected') {
+          console.error('구절 본문을 불러오지 못했습니다:', result.reason);
+          return lang === 'ko' ? '텍스트 로드 실패' : 'Failed to load text.';
+        }
+        return result.value[key] || (lang === 'ko' ? '구절 정보를 찾을 수 없습니다.' : 'Verse text not found.');
+      };
 
-        if (isSubscribed) {
-          setTexts({
-            sourceKo: srcKoData[srcKey] || "구절 정보를 찾을 수 없습니다.",
-            sourceEn: srcEnData[srcKey] || "Verse text not found.",
-            targetKo: tgtKoData[tgtKey] || "구절 정보를 찾을 수 없습니다.",
-            targetEn: tgtEnData[tgtKey] || "Verse text not found.",
-          });
-          setIsLoading(false);
-        }
-      } catch {
-        if (isSubscribed) {
-          setTexts({
-            sourceKo: "텍스트 로드 실패",
-            sourceEn: "Failed to load text.",
-            targetKo: "텍스트 로드 실패",
-            targetEn: "Failed to load text.",
-          });
-          setIsLoading(false);
-        }
+      if (isSubscribed) {
+        setTexts({
+          sourceKo: pick(0, srcKey, 'ko'),
+          sourceEn: pick(1, srcKey, 'en'),
+          targetKo: pick(2, tgtKey, 'ko'),
+          targetEn: pick(3, tgtKey, 'en'),
+        });
+        setIsLoading(false);
       }
     };
 

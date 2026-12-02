@@ -6,6 +6,9 @@
   body {
     @apply bg-brand-darkBg text-gray-200 antialiased selection:bg-brand-accent selection:text-brand-darkBg overflow-x-hidden;
     font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    /* 한국어 문장이 '네트/워크', '66/권'처럼 낱말 중간에서 줄바꿈되지 않게 한다. */
+    word-break: keep-all;
+    overflow-wrap: break-word;
   }
 }
 
