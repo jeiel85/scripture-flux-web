@@ -144,6 +144,7 @@ export function SearchBar({ onSearch, searchVerse, onClear }: SearchBarProps) {
             }
           }}
           placeholder="성경 구절 검색 (예: 창 1:1, 요3:16, ㅊㅅㄱ 1 1, Gen 1:1)..."
+          aria-label="성경 구절 검색"
           className="w-full pl-10 pr-10 py-1.5 bg-slate-900/60 hover:bg-slate-900/90 focus:bg-slate-950 border border-slate-800 focus:border-emerald-500/80 text-xs text-slate-200 rounded-xl focus:outline-none focus:ring-1 focus:ring-emerald-500/50 transition-all placeholder-slate-500 font-medium"
         />
 

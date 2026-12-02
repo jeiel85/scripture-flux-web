@@ -128,6 +128,7 @@ function App() {
             href="https://github.com/jeiel85/scripture-flux-web"
             target="_blank"
             rel="noopener noreferrer"
+            aria-label="GitHub 저장소 (새 탭에서 열림)"
             className="flex items-center gap-2 text-sm text-slate-400 hover:text-slate-200 transition-colors"
           >
             <Github className="w-5 h-5" />
@@ -172,16 +173,16 @@ function App() {
           </div>
           
           {/* 미니 통계 정보 패널 */}
-          <div className="flex gap-4 shrink-0 glass-card px-4 py-3 rounded-xl border border-slate-800/40 text-xs">
-            <div className="text-center border-r border-slate-800/60 pr-4">
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:gap-4 shrink-0 glass-card px-4 py-3 rounded-xl border border-slate-800/40 text-xs">
+            <div className="text-center sm:border-r border-slate-800/60 sm:pr-4">
               <span className="text-slate-400 block mb-0.5">총 성경 권수</span>
               <strong className="text-slate-100 text-lg font-bold">66권</strong>
             </div>
-            <div className="text-center border-r border-slate-800/60 pr-4">
+            <div className="text-center sm:border-r border-slate-800/60 sm:pr-4">
               <span className="text-slate-400 block mb-0.5">총 성경 구절</span>
               <strong className="text-slate-100 text-lg font-bold">31,106절</strong>
             </div>
-            <div className="text-center border-r border-slate-800/60 pr-4">
+            <div className="text-center sm:border-r border-slate-800/60 sm:pr-4">
               <span className="text-slate-400 block mb-0.5">전체 교차 참조</span>
               <strong className="text-emerald-400 text-lg font-bold">341,239개</strong>
             </div>
@@ -249,6 +250,7 @@ function App() {
             <div className="flex items-center h-full px-1">
               <input
                 type="range"
+                aria-label="참조 연관 강도 최솟값"
                 min="0.1"
                 max="1.0"
                 step="0.05"
@@ -283,6 +285,7 @@ function App() {
             {/* 보조 하이브리드 3단 셀렉터 */}
             <div className="flex items-center gap-1.5 w-full">
               <select
+                aria-label="책 선택"
                 value={searchBookIdx}
                 onChange={(e) => {
                   const idx = parseInt(e.target.value, 10);
@@ -302,6 +305,7 @@ function App() {
               </select>
 
               <select
+                aria-label="장 선택"
                 value={searchChapter}
                 disabled={searchBookIdx === -1}
                 onChange={(e) => {
@@ -322,6 +326,7 @@ function App() {
               </select>
 
               <select
+                aria-label="절 선택"
                 value={searchVerseNum}
                 disabled={searchChapter === -1}
                 onChange={(e) => {
@@ -356,7 +361,7 @@ function App() {
                   className="p-1.5 bg-slate-900/80 hover:bg-slate-800 border border-slate-800 text-rose-400 hover:text-rose-300 rounded-xl transition-all shadow-md"
                   title="집중 탐색 초기화"
                 >
-                  <RefreshCw className="w-4.5 h-4.5" />
+                  <RefreshCw className="w-4 h-4" />
                 </button>
               )}
             </div>

@@ -1,5 +1,19 @@
 # HISTORY.md
 
+## 2026-12-03 (배포본 점검 결함 수정)
+
+- 작업: 배포본과 빌드 결과물을 데스크톱(1280px)·휴대폰(390px)에서 점검해 확인된 결함만 수정(새 기능·디자인 변경 없음).
+- 변경 파일:
+  - `src/components/NetworkCanvas.tsx`: 캔버스 `touch-action: pan-y`, passive 터치 리스너의 무효한 `preventDefault` 제거, 휠 줌이 바뀌지 않을 때 페이지 스크롤 허용·가로 휠 무시, 딥링크 역방향 비교 오타, 줌 패널 테두리 색, 휴대폰에서 키보드 안내 숨김, 캔버스 영역 접근 가능한 이름.
+  - `src/utils/search-utils.ts`: 장·절 범위 확인. `src/utils/search-utils.test.ts` 추가.
+  - `src/components/ReferenceCard.tsx`: 본문 fetch 실패를 삼키지 않고 '텍스트 로드 실패'로 표시.
+  - `src/App.tsx`, `src/components/SearchBar.tsx`, `src/index.css`: 통계 패널 휴대폰 2×2 배치, 접근 가능한 이름, 한국어 줄바꿈.
+- 검증:
+  - 로컬 `npm run lint`, `npm run typecheck`, `npm run test`(7건), `npm run build`: 통과.
+  - `vite preview`(`/scripture-flux-web/`) + 헤드리스 Chromium: 휠 아래 스크롤 300px 이동, 핀치 후 페이지 배율 1·콘솔 오류 0, `창 51:1` 검색 시 집중 모드 미작동, 본문 요청 차단 시 '텍스트 로드 실패' 표시, 가로 넘침 0.
+- 결과: 성공
+- 후속 작업: 실제 휴대폰에서 핀치·스와이프 감도 확인.
+
 ## 2026-10-20 (PWA 설치 지원)
 
 - 작업: GitHub Pages 배포본을 설치형 PWA로 만들기 위해 매니페스트·서비스 워커·아이콘을 추가.
